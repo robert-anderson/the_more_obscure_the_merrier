@@ -4,19 +4,20 @@ Give each contestant a pen and paper. Choose a host to run the quiz on a screen 
 
 Open **index.html** in a browser. Keep the JavaScript files and pictures alongside it. No server or installation is needed.
 
+## Resuming a game
+
+Copy or bookmark the full URL to save the current game. The part beginning with `#quiz=` updates automatically as you play. Reopening a saved URL restores the roster, settings, round, recorded answers and scores. The countdown continues while the page is closed. Unsubmitted text is discarded.
+
+Keep the same questions and their order. When moving between computers, open the local copy of `index.html` with the saved `#quiz=…` fragment appended. Custom photos should be stored in the quiz folder or a subfolder. Anyone with the URL can read and change the game data. Open `index.html` without the fragment for a fresh quiz.
+
 ## Playing a round
 
-1. Check the names and shortcut keys on screen. The defaults are Bob (**B**) and Emily (**E**). The host can add or remove contestants with the person buttons and change the timer or base points with the clock button.
+1. Check the names and photos on screen. The defaults are Bob, Emily and Tiny Tim. The host can add or remove contestants with the person buttons and change the timer or base points with the clock button.
 2. Select **Go to question 1**. The countdown starts immediately. **Each contestant has 20 seconds by default to write down one answer in secret.**
-3. At **Time’s up · Pens down**, everyone stops writing. Have everyone show their paper before the host selects **Show answers**.
-4. The host clicks an answer or uses ↑ and ↓ to highlight it, then presses the contestant’s key. If two people wrote the same answer, press both keys on the same row. Leave wrong or blank answers unassigned.
-5. Select **Continue** to see scores. Use **Edit answers** to correct a mistake. Continuing to the next question starts its timer immediately. The highest total after the last question wins.
-
-## Marking tips
-
-- Press **/** to search, type part of an answer, then press **Enter** before using contestant keys. **Esc** clears the filter.
-- Press the same key on the same row to undo a mark, or on a different row to move it.
-- Use **Add correct answer** for a valid answer missing from the list. Choose its rarity, then assign the contestant’s key.
+3. At **Time’s up · Pens down**, everyone stops writing. Have everyone show their paper before the host selects **Enter answers**.
+4. For each contestant, type any part of their answer. Select a match with ↑ or ↓ and press **Enter** to record it and move on. For an incorrect or missing answer, press **Enter** with the field empty.
+5. If there are no matches and the answer is valid, press **Enter** and choose its obscurity by clicking or pressing **1** (Obvious) through **5** (Inspired). This records the answer and makes it available to subsequent contestants.
+6. Review the full list and select **Continue** to see scores. **Edit answers** revisits each contestant. Press **Enter** to keep a saved answer or replace it by typing. Continuing to the next question starts its timer immediately. The highest total after the last question wins.
 
 ## Scoring
 

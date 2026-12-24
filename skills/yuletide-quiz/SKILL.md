@@ -1,6 +1,6 @@
 ---
 name: yuletide-quiz
-description: Add or revise questions for “The More Obscure, the Merrier”, answer ratings and marking rules, or configure default contestants, keys and portraits. Use for quiz content changes, not general interface work.
+description: Add or revise questions for “The More Obscure, the Merrier”, answer ratings and marking rules, or configure default contestants and portraits. Use for quiz content changes, not general interface work.
 ---
 
 # Maintain The More Obscure, the Merrier
@@ -33,14 +33,14 @@ Insert an object into the existing `window.quizQuestions` array in `questions.js
 
 ## Configure contestants
 
-Edit the existing `window.quizContestants` array in `contestants.js`. Each contestant needs all three fields.
+Edit the existing `window.quizContestants` array in `contestants.js`. Each contestant needs both fields.
 
 ```js
-{ "name": "Bob", "keystroke": "B", "photo": "bob-cratchit.png" }
+{ "name": "Bob", "photo": "bob-cratchit.png" }
 ```
 
-Use a non-blank name and a unique single ASCII letter or digit. Keys are case-insensitive. Set `photo` to a path relative to index.html, matching the filename’s case, or use an empty string for initials. Centre faces in square crops to suit circular frames. Use distinct filenames to preserve existing photos.
+Use a non-blank name. Array order determines entry order. Set `photo` to a path relative to index.html, matching the filename’s case, or use an empty string for initials. Centre faces in square crops to suit circular frames. Use distinct filenames to preserve existing photos.
 
 ## Check the result
 
-Open index.html and check the question count, roster, keys and portraits. If loading fails, compare entries with `readContestants` and `loadQuestions` in index.html. For a short test, set the timer to one second in the UI. Check that a unique answer earns its expected bonus and assigning a second contestant to that row removes the bonus for both. Reload to clear test scores.
+Open index.html and check the question count, roster and portraits. If loading fails, compare entries with `readContestants` and `loadQuestions` in index.html. For a short test, set the timer to one second in the UI. Check that a unique answer earns its expected bonus and recording the same answer for another contestant removes the bonus for both. Reopen index.html without the URL fragment to clear test scores.

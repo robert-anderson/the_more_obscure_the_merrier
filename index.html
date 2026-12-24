@@ -24,7 +24,7 @@ button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:
 dialog{background:#11483e;color:inherit;border:1px solid #fff5;border-radius:18px;padding:30px}
 dialog::backdrop{background:#001d1ad9}
 label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:16px 0}
-input,select{background:var(--ink);color:inherit;font-size:inherit;padding:8px;border:1px solid #fff6;border-radius:8px;width:95px}
+input{background:var(--ink);color:inherit;font-size:inherit;padding:8px;border:1px solid #fff6;border-radius:8px;width:95px}
 #clock{display:grid;place-items:center;width:180px;height:180px;border-radius:50%;background:conic-gradient(var(--gold) var(--left,100%),#ffffff20 0);margin:16px}
 #clock b{display:grid;place-items:center;background:var(--ink);border-radius:50%;width:166px;height:166px;font-size:76px}
 #list{width:100%;overflow:auto;max-height:48vh;margin:12px 0 24px;display:grid;gap:6px;scroll-padding:5px}
@@ -50,7 +50,12 @@ button:disabled{opacity:.38;cursor:default}
 #roster:empty,body:has(#clock) #roster{display:none}
 .person{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;font-size:16px;overflow-wrap:anywhere;max-width:100%}
 .person img{width:34px;height:34px;border-radius:50%;object-fit:cover}
-.person kbd{background:var(--gold);color:var(--ink);border-radius:5px;padding:2px 6px;font-weight:bold}
+#turn{display:flex;align-items:center;gap:18px;margin-bottom:16px}
+#turn .person{font:bold 30px Georgia;color:var(--gold)}
+#turn img{width:76px;height:76px}
+#turn~#list{max-height:30vh;margin-bottom:0}
+#extra{width:min(94%,440px);overflow-wrap:anywhere}
+#ratings{display:grid;gap:8px;margin:16px 0}
 #roster .person{background:#ffffff14;border-radius:20px;padding:5px 12px}
 #profile{width:min(94%,420px);padding:22px}
 #profile input{width:60%;min-width:0;font-size:16px}
@@ -96,7 +101,7 @@ button:disabled{opacity:.38;cursor:default}
  #scoring thead{font-size:12px}
  #scoring .obscurity{min-width:23px;font-size:13px;padding:4px 2px}
 }
-#bonus{width:9em}
+
 .question-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;color:#d4e8df;letter-spacing:.12em}
 .category{border-radius:20px;padding:6px 12px;letter-spacing:.12em}
 .category.local{background:#0a3829;color:#97efb9}
@@ -133,20 +138,16 @@ button:disabled{opacity:.38;cursor:default}
 <form id="register">
 <strong>Add contestant</strong>
 <label>Name<input id="playerName" required maxlength="36" autofocus autocomplete="off"></label>
-<label>Keystroke<input id="shortcut" required maxlength="1" pattern="[A-Za-z0-9]" placeholder="A–Z or 0–9" autocomplete="off"></label>
 <label>Photo path (optional)<input id="photo" placeholder="player.png"></label>
 <p id="problem" role="alert"></p>
 <div class="actions"><button type="button" class="ghost" id="cancel">Cancel</button><button id="save">Add contestant</button></div>
 </form></dialog>
-<dialog id="extra">
-<form id="accept">
-<strong>Add correct answer</strong>
-
-<input id="answerText" style="width:100%" required autofocus aria-label="Correct answer" placeholder="Enter the answer" autocomplete="off">
-<label>Category<select id="bonus"></select></label>
-<p id="hint" role="status"></p>
-<div class="actions"><button type="button" class="ghost" id="dismiss">Cancel</button><button id="submitAnswer">Add answer</button></div>
-</form></dialog>
+<dialog id="extra" aria-labelledby="ratingTitle">
+<strong id="ratingTitle">Choose obscurity</strong>
+<p id="newAnswer"></p>
+<div id="ratings"></div>
+<button class="ghost" id="dismiss">Cancel</button>
+</dialog>
 <script src="contestants.js"></script>
 <script>
 const $=s=>document.querySelector(s), main=$('main'), dialog=$('dialog')
@@ -154,7 +155,7 @@ const duration=dialog.querySelector('input')
 let seconds=duration.valueAsNumber,basePoints=2,questions=[],index=0,phase='',selected=0,visible=[],timerEnd=0,timerToken=0
 const profiles=new Map(),profile=$('#profile'),register=$('#register')
 function person(id){
- const chip=document.createElement('span'),key=document.createElement('kbd')
+ const chip=document.createElement('span')
  chip.className='person'
  const player=profiles.get(id)
  if(player?.photo){
@@ -163,22 +164,19 @@ function person(id){
  img.alt=''
  chip.append(img)
  }
- key.textContent=id
- chip.append(key)
  if(player)chip.append(document.createTextNode(player.name))
  return chip
 }
+let nextPlayerId=1
 function readContestants(entries){
  if(!Array.isArray(entries))throw Error('Expected an array of contestants.')
  const roster=new Map()
  for(const entry of entries){
- const {name,keystroke,photo}=entry||{}
- if(typeof name!=='string'||!name.trim()||typeof keystroke!=='string'||!/^[a-z0-9]$/i.test(keystroke)||typeof photo!=='string'){
- throw Error('Each contestant needs a name, single letter or digit keystroke, and photo path.')
+ const {name,photo}=entry||{}
+ if(typeof name!=='string'||!name.trim()||typeof photo!=='string'){
+ throw Error('Each contestant needs a name and photo path.')
  }
- const id=keystroke.toUpperCase()
- if(roster.has(id))throw Error('Duplicate keystroke '+id)
- roster.set(id,{name:name.trim(),photo:photo.trim()})
+ roster.set(nextPlayerId++,{name:name.trim(),photo:photo.trim()})
  }
  return roster
 }
@@ -198,8 +196,12 @@ function playerIds(){
 }
 function refreshRoster(){
  $('#roster').replaceChildren(...Array.from(profiles.keys(),person))
- if(phase==='mark')render()
+ if(phase==='mark' || phase==='review'){
+ if(phase==='mark' && profiles.has(turn))updateTurn()
+ else nextTurn()
+ }
  if(phase==='scores')scores()
+ else if(questions.length)saveGame()
 }
 const removal=$('#removal')
 $('#keep').onclick=()=>removal.close()
@@ -231,10 +233,9 @@ $('#add').onclick=()=>{
 $('#cancel').onclick=()=>profile.close()
 register.onsubmit=async e=>{
  e.preventDefault()
- const name=$('#playerName').value.trim(),id=$('#shortcut').value.toUpperCase()
+ const name=$('#playerName').value.trim()
  const error=$('#problem'),photo=$('#photo').value.trim()
  if(!name){error.textContent='Enter a name.';return}
- if(profiles.has(id)){error.textContent=id+' is already assigned to '+profiles.get(id).name+'.';return}
  if(photo){
  const img=new Image()
  img.src=photo
@@ -244,7 +245,7 @@ register.onsubmit=async e=>{
  finally{$('#save').disabled=false}
  if(!profile.open||$('#photo').value.trim()!==photo)return
  }
- profiles.set(id,{name,photo})
+ profiles.set(nextPlayerId++,{name,photo})
  profile.close()
  refreshRoster()
 }
@@ -257,7 +258,6 @@ const tiers=[
  {name:'Inspired',max:10,hue:350}
 ]
 const tierIndex=level=>tiers.findIndex(tier=>level<=tier.max)
-for(const tier of tiers)$('#bonus').add(new Option(tier.name,tier.max))
 function obscurityBadge(obscurity){
  const rating=document.createElement('span')
  rating.className='obscurity'
@@ -291,9 +291,10 @@ $('#settings').onclick=()=>{
 $('form').onsubmit=e=>{
  e.preventDefault()
  seconds=duration.valueAsNumber
- if(phase==='timer')timerEnd=performance.now()+seconds*1000
+ if(phase==='timer')timerEnd=Date.now()+seconds*1000
  basePoints=$("#base").valueAsNumber
  rules()
+ saveGame()
  dialog.close()
 }
 function updateQuestionNav(){const active=phase!=='home'&&questions.length>0;$('#previous').disabled=!active||index===0;$('#next').disabled=!active||index>=questions.length-1}
@@ -309,7 +310,7 @@ function home(message=''){
  <text x="70" y="38" fill="#ffda85">✦　　　　 ✦</text></svg>
  <h1>The More <em>Obscure</em>, the Merrier</h1><div class="actions"></div><p role="status"></p>`
  if(questions.length)action('Go to question 1',start)
- $('p').textContent=message||(questions.length?questions.length+' questions ready':'Check that questions/q1.js exists and reload.')
+ $('main [role=status]').textContent=message||(questions.length?questions.length+' questions ready':'Check that questions/q1.js exists and reload.')
  updateQuestionNav()
 }
 function action(label,fn,secondary=false){
@@ -355,7 +356,12 @@ async function loadQuestions(){
  return
  }
  }
- home()
+ // Answer indices are meaningful only for the original question order and content.
+ let hash=0
+ for(const char of JSON.stringify(items))hash=(Math.imul(hash,31)+char.codePointAt(0))>>>0
+ quizVersion=hash.toString(36)
+ if(location.hash.startsWith('#quiz='))restoreGame()
+ else home()
 }
 const current=()=>questions[index]
 function heading(tag){
@@ -371,79 +377,129 @@ function heading(tag){
  main.append(note)
  }
 }
-function start(){
+function start(){runTimer(Date.now()+seconds*1000)}
+function runTimer(deadline){
  const token=++timerToken
  phase='timer'
  heading('h1')
  main.insertAdjacentHTML('beforeend','<div id="clock"><b></b></div>')
- timerEnd=performance.now()+seconds*1000
+ timerEnd=deadline
+ if(deadline>Date.now())saveGame()
  function tick(){
  if(token!==timerToken)return
- const left=timerEnd-performance.now()
+ const left=timerEnd-Date.now()
  if(left>0){
  $('#clock b').textContent=Math.ceil(left/1000)
  $('#clock').style.setProperty('--left',left/(seconds*10)+'%')
  setTimeout(tick,50)
  }else{
  phase='ready'
+ saveGame()
  heading('h1')
  main.insertAdjacentHTML('beforeend','<p>Time’s up · Pens down</p><div class="actions"></div>')
- action('Show answers',markAnswers)
+ action('Enter answers',markAnswers)
  }
  }
  tick()
 }
+const extra=$('#extra'),processed=new Set()
+const clean=text=>text.trim().replace(/\s+/g,' ')
+let turn
 function markAnswers(){
  timerToken++
- phase='mark'
+ processed.clear()
+ nextTurn()
+}
+function updateTurn(){
+ const ids=[...profiles.keys()]
+ $('#turn').replaceChildren(person(turn),'Player '+(ids.indexOf(turn)+1)+' of '+ids.length)
+ $('#search').setAttribute('aria-label','Answer for '+profiles.get(turn).name)
+ $('#search').focus()
+}
+function nextTurn(){
+ turn=[...profiles.keys()].find(id=>!processed.has(id))
+ if(turn===undefined){
+ phase='review'
+ saveGame()
  heading('h2')
- main.insertAdjacentHTML('beforeend',`<input id="search" type="search" placeholder="Filter answers…  (/)" aria-label="Filter answers">
- <p>Click or use ↑ ↓ to select. Type a letter or digit to assign it. Repeat to undo, or choose another row to move it.<br>Press Enter after filtering.</p>
- <div id="list"></div><div class="actions"></div>`)
- action('＋ Add correct answer',openAnswer,true)
+ main.insertAdjacentHTML('beforeend','<div id="list"></div><div class="actions"></div>')
+ render(sortedAnswers())
+ action('Edit answers',markAnswers,true)
  action('Continue',scores)
- $('#search').oninput=()=>filter()
- filter()
-}
-const extra=$('#extra'),answerText=$('#answerText'),bonus=$('#bonus')
-const clean=text=>text.trim().replace(/\s+/g,' ')
-function matchAnswer(){
- const key=clean(answerText.value).toLowerCase()
- return current().answers.findIndex(a=>clean(a.text).toLowerCase()===key)
-}
-answerText.oninput=()=>{
- const existing=matchAnswer()>=0
- bonus.parentElement.style.display=existing?"none":"flex"
- $('#hint').textContent=existing?'Already listed. Its points will stay the same.':''
- $('#submitAnswer').textContent=existing?'Select answer':'Add answer'
- $('#submitAnswer').disabled=!clean(answerText.value)
-}
-function openAnswer(){
- bonus.value='10'
- answerText.value=$('#search').value
- answerText.oninput()
- extra.showModal()
- answerText.select()
-}
-$('#dismiss').onclick=()=>extra.close()
-$('#accept').onsubmit=e=>{
+ return
+ }
+ phase='mark'
+ saveGame()
+ heading('h2')
+ main.insertAdjacentHTML('beforeend',`<div id="turn"></div>
+ <input id="search" type="search" placeholder="Type part of an answer…" autocomplete="off" aria-describedby="help">
+ <p id="help">↑ ↓ to select · Enter to record · Leave blank and press Enter for zero</p>
+ <div id="list"></div>`)
+ const search=$('#search'), saved=current().picks.get(turn)
+ search.value=current().answers[saved]?.text||''
+ search.oninput=()=>filter()
+ search.onkeydown=e=>{
+ if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.key==='Enter'){
  e.preventDefault()
- const text=clean(answerText.value)
- if(!text)return
- let i=matchAnswer()
- if(i<0)i=current().answers.push({text,obscurity:Number(bonus.value),added:true})-1
+ if(e.repeat)return
+ const text=clean(search.value)
+ if(!text)record(undefined)
+ else if(visible.length)record(visible[selected])
+ else{
+ $('#newAnswer').textContent=text
+ extra.showModal()
+ }
+ }else if(visible.length && ['ArrowUp','ArrowDown'].includes(e.key)){
+ e.preventDefault()
+ selected=Math.max(0,Math.min(visible.length-1,selected+(e.key==='ArrowDown'?1:-1)))
+ render(visible)
+ }
+ }
+ updateTurn()
+ search.select()
+ filter(saved)
+}
+function record(answer){
+ const picks=current().picks
+ if(answer===undefined)picks.delete(turn)
+ else picks.set(turn,answer)
+ processed.add(turn)
+ nextTurn()
+}
+function addAnswer(tier){
+ const answers=current().answers
+ answers.push({text:$('#newAnswer').textContent,obscurity:tier.max,added:true})
  extra.close()
- $('#search').value=''
- filter(i)
+ record(answers.length-1)
+}
+tiers.forEach((tier,i)=>{
+ const button=document.createElement('button')
+ button.textContent=(i+1)+' · '+tier.name
+ button.onclick=()=>addAnswer(tier)
+ $('#ratings').append(button)
+})
+$('#dismiss').onclick=()=>extra.close()
+extra.onkeydown=e=>{
+ if(e.ctrlKey||e.altKey||e.metaKey)return
+ if(e.repeat && e.key==='Enter')e.preventDefault()
+ if(!e.repeat && /^[1-5]$/.test(e.key)){
+ e.preventDefault()
+ addAnswer(tiers[Number(e.key)-1])
+ }
+}
+function sortedAnswers(term=''){
+ const answers=current().answers
+ return answers.map((a,i)=>i)
+ .filter(i=>clean(answers[i].text).toLowerCase().includes(term))
+ .sort((i,j)=>answers[i].obscurity-answers[j].obscurity||answers[i].text.localeCompare(answers[j].text,'en'))
 }
 function filter(target){
- const term=$('#search').value.trim().toLowerCase()
- visible=current().answers.map((a,i)=>i).filter(i=>current().answers[i].text.toLowerCase().includes(term))
- // Sort only the displayed indices so existing picks stay attached to their answers.
- const answers=current().answers
- visible.sort((i,j)=>answers[i].obscurity-answers[j].obscurity||answers[i].text.localeCompare(answers[j].text,'en'))
+ const term=clean($('#search').value).toLowerCase()
+ visible=term?sortedAnswers(term):[]
  selected=Math.max(0,visible.indexOf(target))
- render()
+ render(visible)
+ if(term && !visible.length)$('#list').textContent='No matches · Press Enter to add this answer and choose its obscurity.'
 }
 function points(q,id){
  const a=q.picks.get(id)
@@ -454,55 +510,26 @@ function points(q,id){
  const extraPoints=tierIndex(level)
  return basePoints+extraPoints
 }
-function render(){
- const list=$('#list'), scroll=list.scrollTop
+function render(indices){
+ const list=$('#list'), marking=phase==='mark'
  list.replaceChildren()
- if(!visible.length)list.textContent='No matches'
- visible.forEach((a,i)=>{
- const row=document.createElement('button'),name=document.createElement('span'),tags=document.createElement('span')
- row.className='row'+(selected===i?' active':'')
+ indices.forEach((a,i)=>{
+ const row=document.createElement(marking?'button':'div'),name=document.createElement('span'),tags=document.createElement('span')
+ row.className='row'+(marking && selected===i?' active':'')
  const {text,obscurity}=current().answers[a]
  const rating=obscurityBadge(obscurity)
  name.append(text,rating)
- for(const [id,v] of current().picks)if(v===a){
+ if(!marking)for(const [id,v] of current().picks)if(v===a){
  const badge=document.createElement('mark')
  badge.append(person(id),' +'+points(current(),id))
  tags.append(badge)
  }
  row.append(name,tags)
- row.onclick=()=>{selected=i;render()}
+ if(marking)row.onclick=()=>{selected=i;$('#search').focus();render(indices)}
  list.append(row)
  })
- list.scrollTop=scroll
  $('.active')?.scrollIntoView({block:'nearest'})
 }
-document.addEventListener('keydown',e=>{
- if(scoring.open||removal.open||extra.open||profile.open||phase!=='mark'||e.ctrlKey||e.altKey||e.metaKey)return
- const search=$('#search'),key=e.key
- if(e.target===search){
- if(!['Enter','ArrowDown','ArrowUp','Escape'].includes(key))return
- e.preventDefault()
- search.blur()
- if(key==='Escape'){search.value='';filter()}
- return
- }
- if(key==='/' ){e.preventDefault();search.focus();search.select();return}
- if(key==='Escape'){search.value='';filter();return}
- if(!visible.length)return
- if(key==='ArrowDown'||key==='ArrowUp'){
- e.preventDefault()
- document.activeElement.blur()
- selected=Math.max(0,Math.min(visible.length-1,selected+(key==='ArrowDown'?1:-1)))
- }else if(/^[a-z0-9]$/i.test(key)){
- e.preventDefault()
- if(e.repeat)return
- const id=key.toUpperCase(),picks=current().picks,a=visible[selected]
-
- if(picks.get(id)===a)picks.delete(id)
- else picks.set(id,a)
- }else return
- render()
-})
 function celebrate(winners){
  const parade=document.createElement('div')
  parade.className='parade'
@@ -559,11 +586,12 @@ function celebrate(winners){
 }
 function scores(){
  phase='scores'
+ saveGame()
  updateQuestionNav()
  const last=index===questions.length-1
  main.innerHTML='<small>After question '+(index+1)+' of '+questions.length+(last?' · Final results':'')+'</small><h2>Scores on the doors</h2><div id="list"></div><div class="actions"></div>'
  const players=playerIds()
- const totals=[...players].map(id=>({id,total:questions.reduce((sum,q)=>sum+points(q,id),0)})).sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id))
+ const totals=[...players].map(id=>({id,total:questions.reduce((sum,q)=>sum+points(q,id),0)})).sort((a,b)=>b.total-a.total||a.id-b.id)
  if(last&&totals[0]?.total>0)celebrate(totals.filter(p=>p.total===totals[0].total))
  let rank=0
  totals.forEach(({id,total},i)=>{
@@ -579,9 +607,89 @@ function scores(){
 
  index=0
  home()
+ saveGame()
  })
  else action('Continue to question '+(index+2),()=>{index++;start()})
 }
+let quizVersion
+function saveGame(){
+ if(!quizVersion)return
+ const ids=[...profiles.keys()]
+ const state={
+ v:quizVersion,phase,index,seconds,basePoints,
+ deadline:phase==='timer'?timerEnd:0,
+ done:phase==='mark'?ids.filter(id=>processed.has(id)).length:0,
+ players:[...profiles.values()],
+ rounds:questions.map(q=>[
+ q.answers.filter(a=>a.added).map(a=>[a.text,a.obscurity]),
+ ids.map(id=>q.picks.get(id)??null)
+ ])
+ }
+ try{
+ history.replaceState(null,'','#quiz='+encodeURIComponent(JSON.stringify(state)))
+ }catch{
+ $('footer').textContent='Could not update the URL. Keep this tab open to continue playing.'
+ }
+}
+function restoreGame(){
+ const valid=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
+ function check(ok){if(!ok)throw Error('Invalid quiz state')}
+ let state,roster,rounds
+ try{
+ state=JSON.parse(decodeURIComponent(location.hash.slice(6)))
+ check(state.v===quizVersion && valid(state.index,questions.length-1))
+ check(['home','timer','ready','mark','review','scores'].includes(state.phase))
+ check(valid(state.seconds,3600)&&state.seconds>0&&valid(state.basePoints,9999))
+ check(valid(state.deadline,Date.now()+state.seconds*1000))
+ roster=readContestants(state.players)
+ // Only restore custom portraits stored alongside the quiz.
+ const folder=new URL('.',location.href).href
+ for(const player of roster.values()){
+ if(!player.photo || window.quizContestants.some(p=>p.photo===player.photo))continue
+ if(!new URL(player.photo,folder).href.startsWith(folder))player.photo=''
+ }
+ const ids=[...roster.keys()]
+ check(valid(state.done,ids.length)&&Array.isArray(state.rounds)&&state.rounds.length===questions.length)
+ rounds=questions.map((q,i)=>{
+ const [added,picks]=state.rounds[i]
+ check(Array.isArray(added)&&Array.isArray(picks)&&picks.length===ids.length)
+ const answers=q.answers.slice()
+ for(const [text,obscurity] of added){
+ check(typeof text==='string'&&text.trim()&&tiers.some(t=>t.max===obscurity))
+ answers.push({text,obscurity,added:true})
+ }
+ const recorded=new Map()
+ picks.forEach((a,j)=>{
+ if(a===null)return
+ check(valid(a,answers.length-1))
+ recorded.set(ids[j],a)
+ })
+ return {...q,answers,picks:recorded}
+ })
+ }catch{
+ home('This saved game is invalid or uses different questions. Start a fresh quiz below.')
+ return
+ }
+ questions=rounds
+ index=state.index
+ seconds=state.seconds
+ basePoints=state.basePoints
+ profiles.clear()
+ for(const [id,player] of roster)profiles.set(id,player)
+ rules()
+ $('#roster').replaceChildren(...Array.from(profiles.keys(),person))
+ switch(state.phase){
+ case 'home':home();break
+ case 'timer':runTimer(state.deadline);break
+ case 'ready':runTimer(0);break
+ case 'scores':scores();break
+ default:
+ const count=state.phase==='review'?profiles.size:state.done
+ for(const id of [...profiles.keys()].slice(0,count))processed.add(id)
+ nextTurn()
+ }
+}
+window.addEventListener('hashchange',()=>location.reload())
 rules()
 initialize()
 </script>

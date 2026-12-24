@@ -1,4 +1,5 @@
 window.quizContestants = [
-  { "name": "Bob", "keystroke": "B", "photo": "bob-cratchit.png" },
-  { "name": "Emily", "keystroke": "E", "photo": "emily-cratchit.png" }
+  { "name": "Bob", "photo": "bob-cratchit.png" },
+  { "name": "Emily", "photo": "emily-cratchit.png" },
+  { "name": "Tiny Tim", "photo": "tim.png" }
 ]
