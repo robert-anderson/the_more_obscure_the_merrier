@@ -1,0 +1,4 @@
+interface:
+  display_name: "The More Obscure, the Merrier"
+  short_description: "Add questions and configure quiz contestants"
+  default_prompt: "Use $yuletide-quiz to update questions or contestants in this quiz."

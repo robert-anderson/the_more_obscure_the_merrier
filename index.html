@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The More Obscure, the Merrier</title>
+<style>
+*{box-sizing:border-box}
+:root{--gold:#ffda85;--ink:#062e29;--cream:#fff7df}
+body{margin:0;background:radial-gradient(ellipse at top,#16584a,var(--ink) 75%) fixed;color:var(--cream);font:18px/1.45 system-ui;text-align:center}
+body:before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(#fff5 1px,transparent 2px) 0 0/119px 137px,radial-gradient(#fff3 1px,transparent 2px) 34px 20px/83px 93px}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;width:min(92%,1100px);margin:auto;padding:22px 0}
+header{border-bottom:1px solid #ffda8544;justify-content:flex-start}
+strong,small{color:var(--gold);text-transform:uppercase;font:bold 13px system-ui;letter-spacing:.17em}
+main{width:min(92%,1000px);margin:auto;min-height:calc(100svh - 170px);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 0;overflow-wrap:anywhere}
+h1,h2{font:normal clamp(44px,7vw,94px)/1.04 Georgia;margin:20px 0 32px;letter-spacing:-.04em;max-width:100%;text-wrap:balance}
+h2{font-size:clamp(32px,4vw,56px)}
+em{color:var(--gold)}
+p,footer{color:#cae1d8;font-size:16px}
+button,input{font:inherit;color:inherit}
+button{background:var(--gold);color:var(--ink);border:0;padding:16px 30px;border-radius:40px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(1.1)}
+button:focus-visible,input:focus-visible{outline:3px solid white;outline-offset:3px}
+.ghost{background:transparent;color:var(--cream);border:1px solid #fff6;font-size:15px;padding:10px 18px}
+dialog{background:#11483e;color:inherit;border:1px solid #fff5;border-radius:18px;padding:30px}
+dialog::backdrop{background:#001d1ad9}
+label{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:16px 0}
+input,select{background:var(--ink);color:inherit;font-size:inherit;padding:8px;border:1px solid #fff6;border-radius:8px;width:95px}
+#clock{display:grid;place-items:center;width:180px;height:180px;border-radius:50%;background:conic-gradient(var(--gold) var(--left,100%),#ffffff20 0);margin:16px}
+#clock b{display:grid;place-items:center;background:var(--ink);border-radius:50%;width:166px;height:166px;font-size:76px}
+#list{width:100%;overflow:auto;max-height:48vh;margin:12px 0 24px;display:grid;gap:6px;scroll-padding:5px}
+.row{background:#ffffff10;color:inherit;border-radius:9px;display:flex;align-items:center;justify-content:space-between;text-align:left;padding:12px 18px;gap:12px;min-width:0}
+.active{background:var(--cream);color:var(--ink)}
+.row span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+mark{display:inline-block;margin:2px;padding:2px 9px;border-radius:6px;background:#ba392d;color:white}
+.actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+#search{width:min(100%,480px);padding:12px 18px}
+input::placeholder{color:#b8d3cb}
+svg{width:240px;max-width:80%}
+footer{justify-content:center;flex-wrap:wrap;gap:12px}
+
+#add{margin-left:auto}
+#settings{padding:9px;line-height:0}
+#settings svg{width:22px;max-width:none}
+.qnav{padding:9px;line-height:0}
+.qnav svg{width:22px;max-width:none}
+button:disabled{opacity:.38;cursor:default}
+#add,#remove{padding:9px;line-height:0}
+#add svg,#remove svg{width:22px;max-width:none}
+#roster{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px auto;width:92%}
+#roster:empty,body:has(#clock) #roster{display:none}
+.person{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;font-size:16px;overflow-wrap:anywhere;max-width:100%}
+.person img{width:34px;height:34px;border-radius:50%;object-fit:cover}
+.person kbd{background:var(--gold);color:var(--ink);border-radius:5px;padding:2px 6px;font-weight:bold}
+#roster .person{background:#ffffff14;border-radius:20px;padding:5px 12px}
+#profile{width:min(94%,420px);padding:22px}
+#profile input{width:60%;min-width:0;font-size:16px}
+#profile label{text-align:left;font-size:16px}
+#profile button{padding:10px 16px}
+.obscurity{display:inline-block;margin-left:10px;border-radius:12px;padding:2px 9px;font:500 14px/1.4 system-ui;white-space:nowrap;vertical-align:middle;background:hsl(var(--hue) 70% 72% / .14);color:hsl(var(--hue) 75% 82%)}
+.active .obscurity{background:hsl(var(--hue) 55% 45% / .13);color:hsl(var(--hue) 60% 24%)}
+.caveats{margin:-16px 0 24px;max-width:min(100%,62ch);font-size:clamp(16px,1.6vw,22px);font-weight:350;color:#c1d9d0;text-wrap:balance;white-space:pre-line}
+.prompt{margin:24px 0 0;color:var(--gold);font:italic clamp(24px,3vw,40px) Georgia}
+
+.parade{display:flex;justify-content:center;flex-wrap:wrap;width:100%;gap:12px}
+.parade figure{margin:0;width:min(210px,42%);color:var(--gold);font:bold 22px Georgia}
+.parade svg{width:100%;max-width:100%;overflow:visible}
+.parade+ h2{margin:14px 0;font-size:32px}
+.tape{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.tape i{position:absolute;top:-36px;width:7px;height:25px;animation:fall var(--time) linear var(--delay) infinite}
+.tape i:nth-child(3n){height:12px;width:10px}
+@keyframes fall{to{transform:translate(var(--drift),calc(100vh + 80px)) rotateZ(540deg) rotateX(840deg)}}
+.dancer{transform-origin:100px 190px;animation:jig 1.2s infinite ease-in-out}
+.arm{transform-origin:76px 128px;animation:wave .6s infinite alternate ease-in-out}
+.leg{transform-origin:88px 175px;animation:kick 1.2s infinite ease-in-out}
+.other .leg,.other .arm,.parade figure:nth-child(even) .dancer{animation-delay:-.6s}
+@keyframes jig{0%,50%,100%{transform:translateY(0)}25%{transform:translate(-6px,-9px) rotate(-6deg)}75%{transform:translate(6px,-9px) rotate(6deg)}}
+@keyframes wave{from{transform:rotate(-42deg)}to{transform:rotate(65deg)}}
+@keyframes kick{0%,50%,100%{transform:rotate(0)}25%{transform:rotate(56deg)}75%{transform:rotate(-12deg)}}
+@media(prefers-reduced-motion:reduce){.tape{display:none}.parade *{animation:none!important}}
+#choices{display:grid;gap:8px;margin:18px 0;max-height:45vh;overflow:auto}
+#choices button{border-radius:12px;text-align:left}
+#remove:disabled{opacity:.45;cursor:default}
+#showRules{margin-right:8px}
+#scoring{width:min(94vw,640px);padding:clamp(12px,3vw,30px)}
+#scoring h2{margin:0;font-size:36px}
+#scoring table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+#scoring th,#scoring td{padding:11px 2px;border-bottom:1px solid #ffffff29}
+#scoring thead{font-size:14px;color:var(--gold)}
+#scoring tbody td:last-child{color:var(--gold);font-weight:bold}
+#scoring .obscurity{margin:2px;min-width:32px;padding:5px;font-size:16px}
+@media(max-width:620px){
+ header{flex-wrap:wrap;justify-content:center;row-gap:12px}
+ header strong{width:100%}
+ #add{margin-left:0}
+ header .ghost{padding:9px 12px}
+ #scoring thead{font-size:12px}
+ #scoring .obscurity{min-width:23px;font-size:13px;padding:4px 2px}
+}
+#bonus{width:9em}
+.question-meta{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 14px;color:#d4e8df;letter-spacing:.12em}
+.category{border-radius:20px;padding:6px 12px;letter-spacing:.12em}
+.category.local{background:#0a3829;color:#97efb9}
+.category.christmas{background:#77252b;color:#ffe1dc}
+.category.general{background:#503d17;color:var(--gold)}
+</style>
+<header><strong>✳ The More Obscure, the Merrier</strong><button class="ghost" id="add" title="Add contestant" aria-label="Add contestant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M19 7v7m-3.5-3.5h7"/></svg></button><button class="ghost" id="remove" title="Remove contestant" aria-label="Remove contestant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M15.5 10.5h7"/></svg></button><button class="ghost" id="showRules" aria-haspopup="dialog">Scoring</button><button class="ghost" id="settings" title="Change quiz settings" aria-label="Change quiz settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="ghost qnav" id="previous" title="Previous question" aria-label="Previous question" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button class="ghost qnav" id="next" title="Next question" aria-label="Next question" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></header>
+<div id="roster"></div>
+<main></main>
+<footer></footer>
+<dialog><form>
+<strong>Quiz settings</strong>
+<label>Seconds per question<input required type="number" min="1" max="3600" value="20"></label>
+<label>Base points per correct answer<input id="base" type="number" min="0" max="9999" step="1" required value="2"></label>
+<button>Save settings</button>
+</form></dialog>
+<dialog id="scoring" aria-labelledby="scoreTitle">
+<h2 id="scoreTitle">How to score</h2>
+<p id="baseNote"></p>
+<table aria-label="Points per contestant for a correct answer">
+<thead><tr><th scope="col">Category</th><th scope="col">Shared<br>total</th><th scope="col">Unique<br>bonus</th><th scope="col">Unique<br>total</th></tr></thead>
+<tbody></tbody>
+</table>
+<p>You earn the bonus if nobody else gives your answer.<br>Wrong or blank answers score zero.</p>
+<button id="closeRules" autofocus>Close</button>
+</dialog>
+<dialog id="removal">
+<strong>Remove contestant</strong>
+<p>Removing a player clears their answers and recalculates shared points.</p>
+<div id="choices"></div>
+<button class="ghost" id="keep">Cancel</button>
+</dialog>
+<dialog id="profile">
+<form id="register">
+<strong>Add contestant</strong>
+<label>Name<input id="playerName" required maxlength="36" autofocus autocomplete="off"></label>
+<label>Keystroke<input id="shortcut" required maxlength="1" pattern="[A-Za-z0-9]" placeholder="A–Z or 0–9" autocomplete="off"></label>
+<label>Photo path (optional)<input id="photo" placeholder="player.png"></label>
+<p id="problem" role="alert"></p>
+<div class="actions"><button type="button" class="ghost" id="cancel">Cancel</button><button id="save">Add contestant</button></div>
+</form></dialog>
+<dialog id="extra">
+<form id="accept">
+<strong>Add correct answer</strong>
+
+<input id="answerText" style="width:100%" required autofocus aria-label="Correct answer" placeholder="Enter the answer" autocomplete="off">
+<label>Category<select id="bonus"></select></label>
+<p id="hint" role="status"></p>
+<div class="actions"><button type="button" class="ghost" id="dismiss">Cancel</button><button id="submitAnswer">Add answer</button></div>
+</form></dialog>
+<script src="contestants.js"></script>
+<script>
+const $=s=>document.querySelector(s), main=$('main'), dialog=$('dialog')
+const duration=dialog.querySelector('input')
+let seconds=duration.valueAsNumber,basePoints=2,questions=[],index=0,phase='',selected=0,visible=[],timerEnd=0,timerToken=0
+const profiles=new Map(),profile=$('#profile'),register=$('#register')
+function person(id){
+ const chip=document.createElement('span'),key=document.createElement('kbd')
+ chip.className='person'
+ const player=profiles.get(id)
+ if(player?.photo){
+ const img=new Image()
+ img.src=player.photo
+ img.alt=''
+ chip.append(img)
+ }
+ key.textContent=id
+ chip.append(key)
+ if(player)chip.append(document.createTextNode(player.name))
+ return chip
+}
+function readContestants(entries){
+ if(!Array.isArray(entries))throw Error('Expected an array of contestants.')
+ const roster=new Map()
+ for(const entry of entries){
+ const {name,keystroke,photo}=entry||{}
+ if(typeof name!=='string'||!name.trim()||typeof keystroke!=='string'||!/^[a-z0-9]$/i.test(keystroke)||typeof photo!=='string'){
+ throw Error('Each contestant needs a name, single letter or digit keystroke, and photo path.')
+ }
+ const id=keystroke.toUpperCase()
+ if(roster.has(id))throw Error('Duplicate keystroke '+id)
+ roster.set(id,{name:name.trim(),photo:photo.trim()})
+ }
+ return roster
+}
+function initialize(){
+ try{
+ const roster=readContestants(window.quizContestants)
+ for(const [id,player] of roster)profiles.set(id,player)
+ }catch(error){
+ home('Check contestants.js and reload. '+error.message)
+ return
+ }
+ refreshRoster()
+ loadQuestions()
+}
+function playerIds(){
+ return new Set([...profiles.keys(),...questions.flatMap(q=>[...q.picks.keys()])])
+}
+function refreshRoster(){
+ $('#roster').replaceChildren(...Array.from(profiles.keys(),person))
+ if(phase==='mark')render()
+ if(phase==='scores')scores()
+}
+const removal=$('#removal')
+$('#keep').onclick=()=>removal.close()
+$('#remove').onclick=()=>{
+ const choices=$('#choices')
+ choices.replaceChildren()
+ for(const id of playerIds()){
+ const button=document.createElement('button')
+ button.className='ghost'
+ button.append(person(id))
+ button.onclick=()=>{
+ const player=profiles.get(id)
+ if(!confirm('Remove '+(player?.name||id)+' and clear their answers for this quiz?'))return
+ profiles.delete(id)
+ for(const q of questions)q.picks.delete(id)
+ removal.close()
+ refreshRoster()
+ }
+ choices.append(button)
+ }
+ if(!choices.childElementCount)choices.textContent='No contestants to remove.'
+ removal.showModal()
+}
+$('#add').onclick=()=>{
+ register.reset()
+ $('#problem').textContent=''
+ profile.showModal()
+}
+$('#cancel').onclick=()=>profile.close()
+register.onsubmit=async e=>{
+ e.preventDefault()
+ const name=$('#playerName').value.trim(),id=$('#shortcut').value.toUpperCase()
+ const error=$('#problem'),photo=$('#photo').value.trim()
+ if(!name){error.textContent='Enter a name.';return}
+ if(profiles.has(id)){error.textContent=id+' is already assigned to '+profiles.get(id).name+'.';return}
+ if(photo){
+ const img=new Image()
+ img.src=photo
+ $('#save').disabled=true
+ try{await img.decode()}
+ catch{error.textContent='Check the image path.';return}
+ finally{$('#save').disabled=false}
+ if(!profile.open||$('#photo').value.trim()!==photo)return
+ }
+ profiles.set(id,{name,photo})
+ profile.close()
+ refreshRoster()
+}
+const scoring=$('#scoring')
+const tiers=[
+ {name:'Obvious',max:1,hue:155},
+ {name:'Familiar',max:3,hue:105},
+ {name:'Unusual',max:6,hue:48},
+ {name:'Obscure',max:8,hue:24},
+ {name:'Inspired',max:10,hue:350}
+]
+const tierIndex=level=>tiers.findIndex(tier=>level<=tier.max)
+for(const tier of tiers)$('#bonus').add(new Option(tier.name,tier.max))
+function obscurityBadge(obscurity){
+ const rating=document.createElement('span')
+ rating.className='obscurity'
+ rating.style.setProperty('--hue',tiers[tierIndex(obscurity)].hue)
+ rating.textContent=tiers[tierIndex(obscurity)].name
+ return rating
+}
+$('#showRules').onclick=()=>{
+ const body=$('#scoring tbody')
+ body.replaceChildren()
+ $('#baseNote').textContent='Each correct answer earns '+basePoints+(basePoints===1?' base point.':' base points.')
+ tiers.forEach((tier,bonusPoints)=>{
+ const row=body.insertRow()
+ const labels=document.createElement('th')
+ labels.scope='row'
+ labels.append(obscurityBadge(tier.max))
+ row.append(labels)
+ for(const value of [basePoints,'+'+bonusPoints,basePoints+bonusPoints])row.insertCell().textContent=value
+ })
+ scoring.showModal()
+}
+$('#closeRules').onclick=()=>scoring.close()
+function rules(){
+ $('footer').textContent=seconds+' seconds • '+basePoints+(basePoints===1?' point':' points')+' per correct answer • Only unique answers can earn a bonus.'
+}
+$('#settings').onclick=()=>{
+ duration.value=seconds
+ $("#base").value=basePoints
+ dialog.showModal()
+}
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ seconds=duration.valueAsNumber
+ if(phase==='timer')timerEnd=performance.now()+seconds*1000
+ basePoints=$("#base").valueAsNumber
+ rules()
+ dialog.close()
+}
+function updateQuestionNav(){const active=phase!=='home'&&questions.length>0;$('#previous').disabled=!active||index===0;$('#next').disabled=!active||index>=questions.length-1}
+function home(message=''){
+ phase='home'
+ $('#settings').hidden=false
+ main.innerHTML=`<svg viewBox="0 0 240 112" aria-hidden="true">
+ <g stroke="#ffda85" fill="none"><path d="M38 0v31M120 0v49M202 0v31"/></g>
+ <g fill="#ffda85"><rect x="31" y="26" width="14" height="10" rx="2"/><rect x="113" y="40" width="14" height="10" rx="2"/><rect x="195" y="26" width="14" height="10" rx="2"/></g>
+ <circle cx="38" cy="55" r="22" fill="#ed5941"/><circle cx="202" cy="55" r="22" fill="#ed5941"/><circle cx="120" cy="76" r="29" fill="#ffda85"/>
+ <path stroke="#fff7df" fill="none" stroke-width="4" d="M17 54l10-6 11 12 11-12 10 6M181 54l10-6 11 12 11-12 10 6"/>
+ <path fill="#b83123" d="M120 52l5 18 17 6-17 5-5 19-5-19-17-5 17-6Z"/>
+ <text x="70" y="38" fill="#ffda85">✦　　　　 ✦</text></svg>
+ <h1>The More <em>Obscure</em>, the Merrier</h1><div class="actions"></div><p role="status"></p>`
+ if(questions.length)action('Go to question 1',start)
+ $('p').textContent=message||(questions.length?questions.length+' questions ready':'Check that questions/q1.js exists and reload.')
+ updateQuestionNav()
+}
+function action(label,fn,secondary=false){
+ const b=document.createElement('button')
+ b.textContent=label
+ b.onclick=fn
+ if(secondary)b.className='ghost'
+ $('.actions').append(b)
+}
+function navigateQuestion(step){const target=index+step;if(target<0||target>=questions.length)return;timerToken++;index=target;if(step<0)markAnswers();else start()}
+$('#previous').onclick=()=>navigateQuestion(-1)
+$('#next').onclick=()=>navigateQuestion(1)
+const categories=new Map([['local','Local Knowledge'],['christmas','Christmas'],['general','General Knowledge']])
+async function loadQuestions(){
+ home('Reading questions…')
+ const script=document.createElement('script')
+ script.src='questions.js'
+ window.quizQuestions=undefined
+ const loaded=await new Promise(resolve=>{
+ script.onload=()=>resolve(true)
+ script.onerror=()=>resolve(false)
+ document.head.append(script)
+ })
+ script.remove()
+ if(!loaded||!Array.isArray(window.quizQuestions)){
+ home('Check that questions.js contains a quizQuestions array and reload.')
+ return
+ }
+ const items=window.quizQuestions
+ for(let i=0;i<items.length;i++){
+ const item=items[i]
+ try{
+ const {question,answers,caveats=''}=item
+ if(typeof caveats!=='string')throw Error()
+ if(typeof question!=='string'||!question.trim()||!Array.isArray(answers)||!answers.length||answers.some(a=>!Array.isArray(a)||a.length!==2||typeof a[0]!=='string'||!a[0].trim()||!Number.isInteger(a[1])||a[1]<1||a[1]>10))throw Error()
+ const entries=answers.map(([text,obscurity])=>({text:text.trim(),obscurity}))
+ if(new Set(entries.map(a=>a.text.toLowerCase())).size!==entries.length)throw Error()
+ const category=categories.has(item.category)?item.category:"general"
+ questions.push({question,category,answers:entries,caveats:caveats.trim(),picks:new Map()})
+ }catch{
+ questions=[]
+ home('Check selected item '+(i+1)+' in questions.js for a valid question and distinct [answer, obscurity] pairs. Use whole numbers from 1 to 10.')
+ return
+ }
+ }
+ home()
+}
+const current=()=>questions[index]
+function heading(tag){
+ updateQuestionNav()
+ const category=current().category
+ main.innerHTML='<small class="question-meta"><span class="category '+category+'">'+categories.get(category)+'</span>Question '+(index+1)+' of '+questions.length+'</small><'+tag+'></'+tag+'>'
+ if(phase==='timer')$(tag).insertAdjacentHTML('beforebegin','<p class="prompt">Write down…</p>')
+ $(tag).textContent=current().question
+ if(current().caveats){
+ const note=document.createElement('p')
+ note.className='caveats'
+ note.textContent=current().caveats
+ main.append(note)
+ }
+}
+function start(){
+ const token=++timerToken
+ phase='timer'
+ heading('h1')
+ main.insertAdjacentHTML('beforeend','<div id="clock"><b></b></div>')
+ timerEnd=performance.now()+seconds*1000
+ function tick(){
+ if(token!==timerToken)return
+ const left=timerEnd-performance.now()
+ if(left>0){
+ $('#clock b').textContent=Math.ceil(left/1000)
+ $('#clock').style.setProperty('--left',left/(seconds*10)+'%')
+ setTimeout(tick,50)
+ }else{
+ phase='ready'
+ heading('h1')
+ main.insertAdjacentHTML('beforeend','<p>Time’s up · Pens down</p><div class="actions"></div>')
+ action('Show answers',markAnswers)
+ }
+ }
+ tick()
+}
+function markAnswers(){
+ timerToken++
+ phase='mark'
+ heading('h2')
+ main.insertAdjacentHTML('beforeend',`<input id="search" type="search" placeholder="Filter answers…  (/)" aria-label="Filter answers">
+ <p>Click or use ↑ ↓ to select. Type a letter or digit to assign it. Repeat to undo, or choose another row to move it.<br>Press Enter after filtering.</p>
+ <div id="list"></div><div class="actions"></div>`)
+ action('＋ Add correct answer',openAnswer,true)
+ action('Continue',scores)
+ $('#search').oninput=()=>filter()
+ filter()
+}
+const extra=$('#extra'),answerText=$('#answerText'),bonus=$('#bonus')
+const clean=text=>text.trim().replace(/\s+/g,' ')
+function matchAnswer(){
+ const key=clean(answerText.value).toLowerCase()
+ return current().answers.findIndex(a=>clean(a.text).toLowerCase()===key)
+}
+answerText.oninput=()=>{
+ const existing=matchAnswer()>=0
+ bonus.parentElement.style.display=existing?"none":"flex"
+ $('#hint').textContent=existing?'Already listed. Its points will stay the same.':''
+ $('#submitAnswer').textContent=existing?'Select answer':'Add answer'
+ $('#submitAnswer').disabled=!clean(answerText.value)
+}
+function openAnswer(){
+ bonus.value='10'
+ answerText.value=$('#search').value
+ answerText.oninput()
+ extra.showModal()
+ answerText.select()
+}
+$('#dismiss').onclick=()=>extra.close()
+$('#accept').onsubmit=e=>{
+ e.preventDefault()
+ const text=clean(answerText.value)
+ if(!text)return
+ let i=matchAnswer()
+ if(i<0)i=current().answers.push({text,obscurity:Number(bonus.value),added:true})-1
+ extra.close()
+ $('#search').value=''
+ filter(i)
+}
+function filter(target){
+ const term=$('#search').value.trim().toLowerCase()
+ visible=current().answers.map((a,i)=>i).filter(i=>current().answers[i].text.toLowerCase().includes(term))
+ // Sort only the displayed indices so existing picks stay attached to their answers.
+ const answers=current().answers
+ visible.sort((i,j)=>answers[i].obscurity-answers[j].obscurity||answers[i].text.localeCompare(answers[j].text,'en'))
+ selected=Math.max(0,visible.indexOf(target))
+ render()
+}
+function points(q,id){
+ const a=q.picks.get(id)
+ if(a===undefined)return 0
+ const count=[...q.picks.values()].filter(v=>v===a).length
+ if(count>1)return basePoints
+ const level=q.answers[a].obscurity
+ const extraPoints=tierIndex(level)
+ return basePoints+extraPoints
+}
+function render(){
+ const list=$('#list'), scroll=list.scrollTop
+ list.replaceChildren()
+ if(!visible.length)list.textContent='No matches'
+ visible.forEach((a,i)=>{
+ const row=document.createElement('button'),name=document.createElement('span'),tags=document.createElement('span')
+ row.className='row'+(selected===i?' active':'')
+ const {text,obscurity}=current().answers[a]
+ const rating=obscurityBadge(obscurity)
+ name.append(text,rating)
+ for(const [id,v] of current().picks)if(v===a){
+ const badge=document.createElement('mark')
+ badge.append(person(id),' +'+points(current(),id))
+ tags.append(badge)
+ }
+ row.append(name,tags)
+ row.onclick=()=>{selected=i;render()}
+ list.append(row)
+ })
+ list.scrollTop=scroll
+ $('.active')?.scrollIntoView({block:'nearest'})
+}
+document.addEventListener('keydown',e=>{
+ if(scoring.open||removal.open||extra.open||profile.open||phase!=='mark'||e.ctrlKey||e.altKey||e.metaKey)return
+ const search=$('#search'),key=e.key
+ if(e.target===search){
+ if(!['Enter','ArrowDown','ArrowUp','Escape'].includes(key))return
+ e.preventDefault()
+ search.blur()
+ if(key==='Escape'){search.value='';filter()}
+ return
+ }
+ if(key==='/' ){e.preventDefault();search.focus();search.select();return}
+ if(key==='Escape'){search.value='';filter();return}
+ if(!visible.length)return
+ if(key==='ArrowDown'||key==='ArrowUp'){
+ e.preventDefault()
+ document.activeElement.blur()
+ selected=Math.max(0,Math.min(visible.length-1,selected+(key==='ArrowDown'?1:-1)))
+ }else if(/^[a-z0-9]$/i.test(key)){
+ e.preventDefault()
+ if(e.repeat)return
+ const id=key.toUpperCase(),picks=current().picks,a=visible[selected]
+
+ if(picks.get(id)===a)picks.delete(id)
+ else picks.set(id,a)
+ }else return
+ render()
+})
+function celebrate(winners){
+ const parade=document.createElement('div')
+ parade.className='parade'
+ const tape=document.createElement('div')
+ tape.className='tape'
+ tape.setAttribute('aria-hidden','true')
+ for(let i=0;i<88;i++){
+ const strip=document.createElement('i')
+ strip.style.cssText='left:'+Math.random()*100+'%;background:'+['#ffda85','#f35c53','#64e4ba','#fff7df'][i%4]+';--time:'+(4+Math.random()*5)+'s;--delay:'+(-Math.random()*8)+'s;--drift:'+(Math.random()*180-90)+'px'
+ tape.append(strip)
+ }
+ const title=document.createElement('h2')
+ title.textContent=winners.length===1?'Quiz champion!':'Joint champions!'
+ $('main h2').before(tape,title,parade)
+ const limbs=`<g class="leg">
+ <path d="M88 170v39" stroke="#fff7df" stroke-width="15"/>
+ <path d="M88 170v39" stroke="#df3937" stroke-width="15" stroke-dasharray="6 6"/>
+ <path fill="#ae2331" d="M78 199h19v18H69Q54 217 58 202Q69 213 78 199"/>
+ <circle cx="58" cy="202" r="4" fill="#ffd461"/></g>
+ <g class="arm"><path d="M76 128Q52 141 36 115" fill="none" stroke="#159663" stroke-width="18"/>
+ <path d="M41 122l-5-7" stroke="#fff7df" stroke-width="21"/>
+ <path fill="#ee4644" d="M29 120Q10 105 23 97Q31 93 35 105Q41 95 43 108L41 113Z"/></g>`
+ for(const {id} of winners){
+ const player=profiles.get(id),name=player?.name||id
+ const figure=document.createElement('figure')
+ figure.innerHTML=`<svg viewBox="0 0 200 232" aria-hidden="true">
+ <ellipse cx="100" cy="220" rx="55" ry="6" fill="#001b18" opacity=".5"/>
+ <g class="dancer">
+ ${limbs}<g class="other" transform="translate(200 0) scale(-1 1)">${limbs}</g>
+ <path fill="#21b677" d="M77 111H123L139 182L119 175L100 185L81 175L61 182Z"/>
+ <path d="M69 152H131" stroke="#342b32" stroke-width="11"/>
+ <rect x="90" y="145" width="20" height="14" rx="2" fill="none" stroke="#ffd461" stroke-width="4"/>
+ <path fill="#fff7df" d="M69 111L82 137L100 122L118 137L131 111Z"/>
+ <path d="M66 81L38 69Q43 99 67 99M134 81L162 69Q157 99 133 99" fill="#ffb683"/>
+ <defs><clipPath id="face-${id}"><circle cx="100" cy="81" r="39"/></clipPath></defs>
+ <circle cx="100" cy="81" r="41" fill="#ffda85" stroke="#fff7df" stroke-width="3"/>
+ <text x="100" y="93" text-anchor="middle" fill="#073e34" font-size="34" font-weight="bold"></text>
+ <image x="61" y="42" width="78" height="78" clip-path="url(#face-${id})" preserveAspectRatio="xMidYMid slice"/>
+ <path d="M56 51Q96 -20 163 37Q131 26 143 55Z" fill="#ef4541"/>
+ <path d="M56 51Q76 27 115 25L102 44Z" fill="#bf2937"/>
+ <path d="M58 53Q98 35 142 53" stroke="#fff7df" fill="none" stroke-width="13" stroke-linecap="round"/>
+ <circle cx="162" cy="38" r="11" fill="#ffda85"/>
+ </g></svg><figcaption></figcaption>`
+ const pic=figure.querySelector('image')
+ if(player?.photo)pic.setAttribute('href',player.photo)
+ else{
+ pic.remove()
+ figure.querySelector('text').textContent=name.split(/\s+/).slice(0,2).map(word=>word[0]).join('').toUpperCase()
+ }
+ figure.querySelector('figcaption').textContent=name
+ parade.append(figure)
+ }
+ window.scrollTo(0,0)
+}
+function scores(){
+ phase='scores'
+ updateQuestionNav()
+ const last=index===questions.length-1
+ main.innerHTML='<small>After question '+(index+1)+' of '+questions.length+(last?' · Final results':'')+'</small><h2>Scores on the doors</h2><div id="list"></div><div class="actions"></div>'
+ const players=playerIds()
+ const totals=[...players].map(id=>({id,total:questions.reduce((sum,q)=>sum+points(q,id),0)})).sort((a,b)=>b.total-a.total||a.id.localeCompare(b.id))
+ if(last&&totals[0]?.total>0)celebrate(totals.filter(p=>p.total===totals[0].total))
+ let rank=0
+ totals.forEach(({id,total},i)=>{
+ if(!i||total!==totals[i-1].total)rank=i+1
+ $('#list').insertAdjacentHTML('beforeend','<div class="row"><span>'+rank+'.　</span><span>+'+points(current(),id)+' this round　 <b>'+total+' pts</b></span></div>')
+ $('#list').lastElementChild.firstElementChild.append(person(id))
+ })
+ if(!players.size)$('#list').textContent='No contestants recorded'
+ action('Edit answers',markAnswers,true)
+ if(last)action('New quiz',()=>{
+ if(!confirm('Clear all scores and start again?'))return
+ questions.forEach(q=>{q.picks.clear();q.answers=q.answers.filter(a=>!a.added)})
+
+ index=0
+ home()
+ })
+ else action('Continue to question '+(index+2),()=>{index++;start()})
+}
+rules()
+initialize()
+</script>
+</html>
