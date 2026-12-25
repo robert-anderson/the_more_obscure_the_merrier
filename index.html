@@ -604,7 +604,7 @@ function scores(){
  saveGame()
  updateQuestionNav()
  const last=index===questions.length-1
- main.innerHTML='<small>After question '+(index+1)+' of '+questions.length+(last?' · Final results':'')+'</small><h2>Scores on the doors</h2><div id="list"></div><div class="actions"></div>'
+ main.innerHTML='<small>After question '+(index+1)+' of '+questions.length+(last?' · Final results':'')+'</small><h2>Leader board</h2><div id="list"></div><div class="actions"></div>'
  const players=playerIds()
  const totals=[...players].map(id=>({id,total:questions.reduce((sum,q)=>sum+points(q,id),0)})).sort((a,b)=>b.total-a.total||a.id-b.id)
  if(last&&totals[0]?.total>0)celebrate(totals.filter(p=>p.total===totals[0].total))
