@@ -320,6 +320,19 @@ function action(label,fn,secondary=false){
  if(secondary)b.className='ghost'
  $('.actions').append(b)
 }
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Enter'||e.repeat||e.isComposing||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return
+ if(e.target!==document.body||$('dialog[open]'))return
+ if(phase==='timer'){
+ e.preventDefault()
+ finishTimer()
+ return
+ }
+ const primary=main.querySelector('.actions button:not(.ghost)')
+ if(!primary)return
+ e.preventDefault()
+ primary.click()
+})
 function navigateQuestion(step){const target=index+step;if(target<0||target>=questions.length)return;timerToken++;index=target;if(step<0)markAnswers();else start()}
 $('#previous').onclick=()=>navigateQuestion(-1)
 $('#next').onclick=()=>navigateQuestion(1)
@@ -392,15 +405,17 @@ function runTimer(deadline){
  $('#clock b').textContent=Math.ceil(left/1000)
  $('#clock').style.setProperty('--left',left/(seconds*10)+'%')
  setTimeout(tick,50)
- }else{
+ }else finishTimer()
+ }
+ tick()
+}
+function finishTimer(){
+ timerToken++
  phase='ready'
  saveGame()
  heading('h1')
  main.insertAdjacentHTML('beforeend','<p>Time’s up · Pens down</p><div class="actions"></div>')
  action('Enter answers',markAnswers)
- }
- }
- tick()
 }
 const extra=$('#extra'),processed=new Set()
 const clean=text=>text.trim().replace(/\s+/g,' ')
@@ -681,7 +696,7 @@ function restoreGame(){
  switch(state.phase){
  case 'home':home();break
  case 'timer':runTimer(state.deadline);break
- case 'ready':runTimer(0);break
+ case 'ready':finishTimer();break
  case 'scores':scores();break
  default:
  const count=state.phase==='review'?profiles.size:state.done
