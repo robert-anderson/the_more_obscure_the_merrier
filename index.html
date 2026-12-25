@@ -41,11 +41,9 @@ footer{justify-content:center;flex-wrap:wrap;gap:12px}
 #add{margin-left:auto}
 #settings{padding:9px;line-height:0}
 #settings svg{width:22px;max-width:none}
-.qnav{padding:9px;line-height:0}
-.qnav svg{width:22px;max-width:none}
 button:disabled{opacity:.38;cursor:default}
-#add,#remove{padding:9px;line-height:0}
-#add svg,#remove svg{width:22px;max-width:none}
+#add,#remove,#restart{padding:9px;line-height:0}
+#add svg,#remove svg,#restart svg{width:22px;max-width:none}
 #roster{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:14px auto;width:92%}
 #roster:empty,body:has(#clock) #roster{display:none}
 .person{display:inline-flex;align-items:center;gap:7px;vertical-align:middle;font-size:16px;overflow-wrap:anywhere;max-width:100%}
@@ -108,7 +106,7 @@ button:disabled{opacity:.38;cursor:default}
 .category.christmas{background:#77252b;color:#ffe1dc}
 .category.general{background:#503d17;color:var(--gold)}
 </style>
-<header><strong>✳ The More Obscure, the Merrier</strong><button class="ghost" id="add" title="Add contestant" aria-label="Add contestant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M19 7v7m-3.5-3.5h7"/></svg></button><button class="ghost" id="remove" title="Remove contestant" aria-label="Remove contestant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M15.5 10.5h7"/></svg></button><button class="ghost" id="showRules" aria-haspopup="dialog">Scoring</button><button class="ghost" id="settings" title="Change quiz settings" aria-label="Change quiz settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="ghost qnav" id="previous" title="Previous question" aria-label="Previous question" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button class="ghost qnav" id="next" title="Next question" aria-label="Next question" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button></header>
+<header><strong>✳ The More Obscure, the Merrier</strong><button class="ghost" id="add" title="Add contestant" aria-label="Add contestant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M19 7v7m-3.5-3.5h7"/></svg></button><button class="ghost" id="remove" title="Remove contestant" aria-label="Remove contestant"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v2M15.5 10.5h7"/></svg></button><button class="ghost" id="showRules" aria-haspopup="dialog">Scoring</button><button class="ghost" id="settings" title="Change quiz settings" aria-label="Change quiz settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button><button class="ghost" id="restart" title="Clear saved game and start from scratch" aria-label="Clear saved game and start from scratch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 0 1 15-5l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 5l-3-3m0 6v-6h6"/></svg></button></header>
 <div id="roster"></div>
 <main></main>
 <footer></footer>
@@ -297,7 +295,6 @@ $('form').onsubmit=e=>{
  saveGame()
  dialog.close()
 }
-function updateQuestionNav(){const active=phase!=='home'&&questions.length>0;$('#previous').disabled=!active||index===0;$('#next').disabled=!active||index>=questions.length-1}
 function home(message=''){
  phase='home'
  $('#settings').hidden=false
@@ -311,7 +308,6 @@ function home(message=''){
  <h1>The More <em>Obscure</em>, the Merrier</h1><div class="actions"></div><p role="status"></p>`
  if(questions.length)action('Go to question 1',start)
  $('main [role=status]').textContent=message||(questions.length?questions.length+' questions ready':'Check that questions/q1.js exists and reload.')
- updateQuestionNav()
 }
 function action(label,fn,secondary=false){
  const b=document.createElement('button')
@@ -333,9 +329,6 @@ document.addEventListener('keydown',e=>{
  e.preventDefault()
  primary.click()
 })
-function navigateQuestion(step){const target=index+step;if(target<0||target>=questions.length)return;timerToken++;index=target;if(step<0)markAnswers();else start()}
-$('#previous').onclick=()=>navigateQuestion(-1)
-$('#next').onclick=()=>navigateQuestion(1)
 const categories=new Map([['local','Local Knowledge'],['christmas','Christmas'],['general','General Knowledge']])
 async function loadQuestions(){
  home('Reading questions…')
@@ -378,7 +371,6 @@ async function loadQuestions(){
 }
 const current=()=>questions[index]
 function heading(tag){
- updateQuestionNav()
  const category=current().category
  main.innerHTML='<small class="question-meta"><span class="category '+category+'">'+categories.get(category)+'</span>Question '+(index+1)+' of '+questions.length+'</small><'+tag+'></'+tag+'>'
  if(phase==='timer')$(tag).insertAdjacentHTML('beforebegin','<p class="prompt">Write down…</p>')
@@ -602,7 +594,6 @@ function celebrate(winners){
 function scores(){
  phase='scores'
  saveGame()
- updateQuestionNav()
  const last=index===questions.length-1
  main.innerHTML='<small>After question '+(index+1)+' of '+questions.length+(last?' · Final results':'')+'</small><h2>Leader board</h2><div id="list"></div><div class="actions"></div>'
  const players=playerIds()
@@ -703,6 +694,13 @@ function restoreGame(){
  for(const id of [...profiles.keys()].slice(0,count))processed.add(id)
  nextTurn()
  }
+}
+$('#restart').onclick=()=>{
+ if(!confirm('Start from scratch? This clears the game from the URL, removes all answers and scores, and restores the default contestants and settings.'))return
+ const url=new URL(location.href)
+ url.hash=''
+ history.replaceState(null,'',url)
+ location.reload()
 }
 window.addEventListener('hashchange',()=>location.reload())
 rules()
